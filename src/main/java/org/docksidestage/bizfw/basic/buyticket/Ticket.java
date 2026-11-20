@@ -18,6 +18,9 @@ package org.docksidestage.bizfw.basic.buyticket;
 // #1on1: 業務概念をしっかり見出して実装することが大切、抽象化スキル (2026/11/06)
 // そういった言葉スキルがプログラムのデザインの良し悪しに影響する。
 // そういう面をフォーカス当てて鍛えていくことで、プログラミング経験浅い人もこれからグンと成長できる。
+
+import java.time.LocalTime;
+
 /**
  * @author jflute
  * @author takahara
@@ -28,12 +31,12 @@ public class Ticket {
     //                                                                           Attribute
     //                                                                           =========
     // #1on1: いいね、横のすらすらコメントとても良い (2026/10/23)
-    // done takahara originalEntranceCount, ticketType は final で immutable では by jflute (2026/10/23)
+    // done takahara originalEntranceCount, ticketTime は final で immutable では by jflute (2026/10/23)
     // done jflute ↑対応しました！
     // そうしていくと、空行の入れる位置と変数の定義順序、ちょっと変えたくなるかもね。
     private final int displayPrice; // written on ticket, park guest can watch this
     private final int originalEntranceCount; // 初めの入場回数を保存する
-    private final String ticketType; // 一日中利用可能な場合は`allDay`が入り、夜のみの場合は`nightOnly`が入るような変数を用意しました
+    private final String ticketTime; // 一日中利用可能な場合は`allDay`が入り、夜のみの場合は`nightOnly`が入るような変数を用意しました
 
     private boolean isTicketUsedUp; // true means this ticket is unavailable
     private int remainingEntranceCount; //残りの入場回数を減らしていく
@@ -41,7 +44,7 @@ public class Ticket {
     // ===================================================================================
     //                                                                         Constructor
     //                                                                         ===========
-    public Ticket(int displayPrice, int originalEntranceCount, String ticketType) {
+    public Ticket(int displayPrice, int originalEntranceCount, String ticketTime) {
 
         this.displayPrice = displayPrice;
 
@@ -52,27 +55,34 @@ public class Ticket {
         this.originalEntranceCount = originalEntranceCount;
         this.remainingEntranceCount = originalEntranceCount;
 
-        // done jflute TicketBoothからチケット種別（allDay: 一日中使用可能、nightOnly: 夜のみ使用可能）を受け取るようにしました。
-        this.ticketType = ticketType;
+        // done jflute TicketBoothから利用可能な時間帯（allDay: 一日中、nightOnly: 夜のみ）を受け取るようにしました。
+        this.ticketTime = ticketTime;
     }
 
     // ===================================================================================
     //                                                                             In Park
     //                                                                             =======
-    // TODO takahara いつから夜？ってのをJavaDocで示さないと呼びにくい by jflute (2026/11/06)
-    // TODO takahara 現在が夜であるかどうか？って使う人によって変わりますか？ by jflute (2026/11/06)
+    // TODO done いつから夜？ってのをJavaDocで示さないと呼びにくい by jflute (2026/11/06)
+    // TODO done 現在が夜であるかどうか？って使う人によって変わりますか？ by jflute (2026/11/06)
     // 現実、お客さんが「今夜です、だから入ります」とは言わない。夜かどうかの判断は誰でもできる。
     // なんだったら、受け付ける側がちゃんと「うむ、今夜だな」って判断をするもの。
     // $確かに、なので doInPark() の中で判断するもの。
+    // TODO jflute ↑夜かどうかはTicket側のdoInParkメソッド内で判断するようにしました！
+
     // TODO takahara 修行++: ただ、それをやると、UnitTestでの動作確認が、UnitTest実行タイミングに左右されて、 (2026/11/06)
     // 入れるケースと入れないケースの両方を器用に確認することがしづらくなってしまう。
     // でも工夫でどうにかしたいところ。
+    // TODO jflute ↑対策法を調査してもいまいちよく分からなかったです🤔ご教授願います🙇
     /**
      * チケットを使用して入場するためのメソッド。現在が夜であるかどうかの情報を受け取る。
-     * @param isNight 現在が夜であるかどうか
      */
-    public void doInPark(boolean isNight) {
-        if (!isNight && ticketType.equals("nightOnly")) {
+    public void doInPark() {
+        LocalTime currentTime = LocalTime.now();
+        LocalTime nightStartTime = LocalTime.of(18, 0);
+        LocalTime nightEndTime = LocalTime.of(22, 0);
+        boolean isNight = !currentTime.isBefore(nightStartTime) &&  currentTime.isBefore(nightEndTime);
+
+        if (!isNight && ticketTime.equals("nightOnly")) {
             throw new IllegalStateException("Night only ticket cannot be used now");
         }
         if (isTicketUsedUp) {
@@ -85,38 +95,44 @@ public class Ticket {
         }
     }
 
+    /**
+     * チケットの種類を文字列にして返すメソッド。(e.g. 2-day passport for nightOnly)
+     * @return チケットの種類の文字列
+     */
+    // TODO jflute チケットの種類を文字列にして返すメソッド作成しました。
+    //
+    public String showTicket(){
+        return originalEntranceCount + "-day passport " + ticketTime;
+    }
+
     // ===================================================================================
     //                                                                            Accessor
     //                                                                        ========
-    // TODO takahara TicketBuyResultでの話を思い出して、getterに説明は要らないかなと by jflute (2026/11/06)
+    // TODO done TicketBuyResultでの話を思い出して、getterに説明は要らないかなと by jflute (2026/11/06)
     /**
-     * チケットの値段を返すメソッド。
-     * @return displayPrice チケットの値段
+     * @return チケットの値段
      */
     public int getDisplayPrice() {
         return displayPrice;
     }
 
     /**
-     * デフォルトの入場回数を返すメソッド。
-     * @return originalEntranceCount デフォルトの入場回数
+     * @return デフォルトの入場回数
      */
     public int getOriginalEntranceCount() {
         return originalEntranceCount;
     };
 
-    // done jflute ticketTypeを返すようなメソッドを追加しました
+    // done jflute ticketTimeを返すようなメソッドを追加しました
     /**
-     * チケットのタイプ（一日中使用可能か、夜のみか）を返すメソッド。
-     * @return ticketType 一日中利用可能な場合はallDayが入り、夜のみの場合はnightOnlyが入る
+     * @return 一日中利用可能な場合はallDayが入り、夜のみの場合はnightOnlyが入る
      */
-    public String getTicketType() {
-        return ticketType;
+    public String getTicketTime() {
+        return ticketTime;
     };
 
     /**
-     * チケットを使い切ったかを確認するメソッド。
-     * @return isTicketUsedUp チケットを使い切ったかどうか
+     * @return チケットを使い切ったかどうか
      */
     public boolean isTicketUsedUp() {
         return isTicketUsedUp;

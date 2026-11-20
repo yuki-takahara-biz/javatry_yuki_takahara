@@ -24,16 +24,25 @@ public class TicketBooth {
     // ===================================================================================
     //                                                                          Definition
     //                                                                          ==========
-    private static final int MAX_QUANTITY = 10;
-    private static final int ONE_DAY_PRICE = 7400; // when 2019/06/15
-    private static final int TWO_DAY_PRICE = 13200;
-    private static final int FOUR_DAY_PRICE = 22400;
-    private static final int NIGHT_ONLY_TWO_DAY_PRICE = 7400;
+    public static final int ONE_DAY_PRICE = 7400; // when 2019/06/15
+    public static final int TWO_DAY_PRICE = 13200;
+    public static final int FOUR_DAY_PRICE = 22400;
+    public static final int NIGHT_ONLY_TWO_DAY_PRICE = 7400;
+    public static final String TICKET_TIME_ALL_DAY_STRING = "allDay";
+    public static final String TICKET_TIME_NIGHT_ONLY_STRING = "nightOnly";
+
+    private static final int ONE_DAY_MAX_QUANTITY = 10;
+    private static final int TWO_DAY_MAX_QUANTITY = 10;
+    private static final int FOUR_DAY_MAX_QUANTITY = 10;
+    private static final int NIGHT_ONLY_TWO_DAY_MAX_QUANTITY = 10;
 
     // ===================================================================================
     //                                                                           Attribute
     //                                                                           =========
-    private int quantity = MAX_QUANTITY;
+    private int one_day_quantity = ONE_DAY_MAX_QUANTITY;
+    private int two_day_quantity = TWO_DAY_MAX_QUANTITY;
+    private int four_day_quantity = FOUR_DAY_MAX_QUANTITY;
+    private int night_only_two_day_quantity = NIGHT_ONLY_TWO_DAY_MAX_QUANTITY;
     private Integer salesProceeds; // null allowed: until first purchase
     private int price;
 
@@ -68,16 +77,14 @@ public class TicketBooth {
      * パークの来園者に対してチケット購入結果を返すメソッド。
      * @param handedMoney The money (amount) handed over from park guest. (NotNull, NotMinus)
      * @param originalEntranceCount 何日利用できるチケットか
-     * @param ticketType 一日中使用できる場合はallDay、夜のみ使用できる場合はnightOnly
+     * @param ticketTime 利用可能な時間帯。終日利用はallDay、夜のみ利用はnightOnly
      * @throws TicketSoldOutException When ticket in booth is sold out.
      * @throws TicketShortMoneyException When the specified money is short for purchase.
      * @return チケット購入結果
      */
-    public TicketBuyResult buyPassport(int handedMoney, int originalEntranceCount, String ticketType) {
-        // TODO takahara 変数宣言は、メソッドの先頭じゃなくてもOK。使う場面で宣言でOK。 by jflute (2026/11/06)
+    public TicketBuyResult buyPassport(int handedMoney, int originalEntranceCount, String ticketTime) {
+        // TODO done 変数宣言は、メソッドの先頭じゃなくてもOK。使う場面で宣言でOK。 by jflute (2026/11/06)
         // できるだけスコープは短くしたいところ。(可読性のために)
-        Ticket ticket;
-        int change;
 
         initializePreviousBuyResult();
         // done jflute メソッド名が長すぎるかもしれないのですがこのような場合の命名方法が知りたいです🙇
@@ -88,20 +95,22 @@ public class TicketBooth {
         // チケット種別ぐらいの抽象度であれば、何やってるのか？って疑問にもなりにくいかなと。
         // (ちなみに、jfluteは、GuestUseRequirement ってのも思いついたりした)
         // 今の時代は、文脈でプログラミングをしていくので、抽象化力が求められる。
-        // TODO takahara ↑というように直してみましょう by jflute (2026/11/06)
-        assertTicketTypeAndOriginalEntranceCountCorrect(originalEntranceCount, ticketType);
-        assertQuantityEnough();
-        isHandedMoneyEnough(handedMoney, originalEntranceCount, ticketType);
-        calculatePrice(originalEntranceCount, ticketType);
+        // TODO done ↑というように直してみましょう by jflute (2026/11/06)
+        // TODO jflute ↑直しました！TICKET_TYPE_ALL_DAY_STRING / ...NIGHT_ONLY_STRING という変数を用意して、
+        //  それぞれに文字列を格納して利用するようにしました。
+        assertTicketTimeAndOriginalEntranceCountCorrect(originalEntranceCount, ticketTime);
+        assertQuantityEnough(originalEntranceCount, ticketTime);
+        assertHandedMoneyEnough(handedMoney, originalEntranceCount, ticketTime);
+        calculatePrice(originalEntranceCount, ticketTime);
+        subractQuantity(originalEntranceCount, ticketTime);
 
-        --quantity;
         if (salesProceeds != null) {
             salesProceeds += price;
         } else {
             salesProceeds = price;
         }
-        change = handedMoney - price;
-        ticket = new Ticket(price, originalEntranceCount, ticketType);
+        int change = handedMoney - price;
+        Ticket ticket = new Ticket(price, originalEntranceCount, ticketTime);
         return new TicketBuyResult(change, ticket);
     }
 
@@ -125,12 +134,12 @@ public class TicketBooth {
 
     /**
      * チケット種別と入場回数が、販売可能な組み合わせであることを確認する。
-     * @param ticketType チケット種別（allDay または nightOnly）
+     * @param ticketTime 利用可能な時間帯（allDay または nightOnly）
      * @param originalEntranceCount チケットの初期入場回数
-     * @throws TicketTypeAndOriginalEntranceCountIncorrectException チケット種別と入場回数の組み合わせが不正な場合
+     * @throws TicketTimeAndOriginalEntranceCountIncorrectException 利用可能な時間帯と入場回数の組み合わせが不正な場合
      */
-    private void assertTicketTypeAndOriginalEntranceCountCorrect(int originalEntranceCount, String ticketType) {
-        if (ticketType.equals("allDay")) {
+    private void assertTicketTimeAndOriginalEntranceCountCorrect(int originalEntranceCount, String ticketTime) {
+        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
             if (originalEntranceCount == 1) {
                 return;
             } else if (originalEntranceCount == 2) {
@@ -138,12 +147,12 @@ public class TicketBooth {
             } else if (originalEntranceCount == 4) {
                 return;
             }
-        } else if (ticketType.equals("nightOnly")) {
+        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             if (originalEntranceCount == 2) {
                 return;
             }
         }
-        throw new TicketTypeAndOriginalEntranceCountIncorrectException("TicketTypeとOriginalEntranceCountの組み合わせがおかしいです");
+        throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
     }
     // done takahara step4でやったように、メソッドの定義順序、呼び出し順序に合わせてみましょう by jflute (2026/10/23)
     // done jflute ↑対応しました！メソッドの定義順序をbuyPassportでの呼び出し順序に合わせました！
@@ -186,7 +195,27 @@ public class TicketBooth {
     /**
      * チケットの数量が十分かどうかを確かめるメソッド。
      */
-    private void assertQuantityEnough() {
+    private void assertQuantityEnough(int originalEntranceCount, String ticketTime) {
+        int quantity;
+        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
+            if (originalEntranceCount == 1) {
+                quantity = one_day_quantity;
+            } else if (originalEntranceCount == 2) {
+                quantity = two_day_quantity;
+            } else if (originalEntranceCount == 4) {
+                quantity = four_day_quantity;
+            }else{
+                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
+            }
+        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
+            if (originalEntranceCount == 2) {
+                quantity = night_only_two_day_quantity;
+            }else{
+                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
+            }
+        }else{
+            throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
+        }
         if (quantity <= 0) {
             throw new TicketSoldOutException("Sold out");
         }
@@ -194,15 +223,15 @@ public class TicketBooth {
 
     // #1on1: 銀座のjazzbarのお話。jazzfluteのお話。jfluteのお話 (2026/10/23)
     // done jflute handedMoneyが買いたいチケットに対して十分かどうかを判別する関数を追加しました！
-    // TODO takahara こっちも is で throw するのではなく、assertにしましょう by jflute (2026/11/06)
+    // TODO done こっちも is で throw するのではなく、assertにしましょう by jflute (2026/11/06)
     /**
      * 渡されたお金が、入場回数・チケットタイプに照らして十分あるかを確認するメソッド
      * @param handedMoney The money (amount) handed over from park guest. (NotNull, NotMinus)
      * @param originalEntranceCount 何日利用できるチケットか
-     * @param ticketType 一日中使用できる場合はallDay、夜のみ使用できる場合はnightOnly
+     * @param ticketTime 一日中使用できる場合はallDay、夜のみ使用できる場合はnightOnly
      */
-    private void isHandedMoneyEnough(int handedMoney, int originalEntranceCount, String ticketType) {
-        if (ticketType.equals("allDay")) {
+    private void assertHandedMoneyEnough(int handedMoney, int originalEntranceCount, String ticketTime) {
+        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
             if (originalEntranceCount == 1 && handedMoney < ONE_DAY_PRICE) {
                 throw new TicketShortMoneyException("Short Money");
             } else if (originalEntranceCount == 2 && handedMoney < TWO_DAY_PRICE) {
@@ -211,7 +240,7 @@ public class TicketBooth {
                 // done takahara ↑3になっちゃってる。4です。 by jflute (2026/10/23)
                 throw new TicketShortMoneyException("Short Money");
             }
-        } else if (ticketType.equals("nightOnly")) {
+        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             if (originalEntranceCount == 2 && handedMoney < NIGHT_ONLY_TWO_DAY_PRICE) {
                 throw new TicketShortMoneyException("Short Money");
             }
@@ -222,9 +251,9 @@ public class TicketBooth {
     /**
      * "入場回数"と"一日/夜のみ"の情報からpriceを導出するメソッド
      * @param originalEntranceCount 入場回数
-     * @param ticketType "一日/夜のみ"の情報
+     * @param ticketTime "一日/夜のみ"の情報
      */
-    private void calculatePrice(int originalEntranceCount, String ticketType) {
+    private void calculatePrice(int originalEntranceCount, String ticketTime) {
         // done takahara 3を入れた場合、どうなる？汎用buyメソッドで3を指定できちゃうので by jflute (2026/10/23)
         // done jflute ↑最初にassertTicketTypeAndOriginalEntranceCountCorrectを実行するようにしました
         // 基本的には例外で落とすとかの方が良い。スルーは誤動作になっちゃう。
@@ -245,7 +274,7 @@ public class TicketBooth {
         // 今のassertは実行時エラー。でもコンパイルエラーにできた方がベター。
         // hint1: すでに ONE_DAY_PRICE, TWO_DAY_PRICE の指定はタイプセーフになっている。
         // TODO takahara ↑同じ要領で、"allDay" や "nightOnly" もスペルミスをコンパイルエラーに by jflute (2026/11/06)
-        if (ticketType.equals("allDay")) {
+        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
             if (originalEntranceCount == 1) {
                 price = ONE_DAY_PRICE;
             } else if (originalEntranceCount == 2) {
@@ -253,18 +282,45 @@ public class TicketBooth {
             } else if (originalEntranceCount == 4) {
                 price = FOUR_DAY_PRICE;
             }
-        } else if (ticketType.equals("nightOnly")) {
+        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             if (originalEntranceCount == 2) {
                 price = NIGHT_ONLY_TWO_DAY_PRICE;
             }
         }
     }
 
-    public static class TicketTypeAndOriginalEntranceCountIncorrectException extends RuntimeException {
+    /**
+     * 特定のチケットの数を1つ減らすメソッド
+     * @param originalEntranceCount 入場回数
+     * @param ticketTime "一日/夜のみ"の情報
+     */
+    private void subractQuantity(int originalEntranceCount, String ticketTime){
+        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
+            if (originalEntranceCount == 1) {
+                one_day_quantity--;
+            } else if (originalEntranceCount == 2) {
+                two_day_quantity--;
+            } else if (originalEntranceCount == 4) {
+                four_day_quantity--;
+            }else{
+                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
+            }
+        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
+            if (originalEntranceCount == 2) {
+                night_only_two_day_quantity--;
+            }else{
+                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
+            }
+        }else{
+            throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
+        }
+    }
+
+    public static class TicketTimeAndOriginalEntranceCountIncorrectException extends RuntimeException {
 
         private static final long serialVersionUID = 1L;
 
-        public TicketTypeAndOriginalEntranceCountIncorrectException(String msg) {
+        public TicketTimeAndOriginalEntranceCountIncorrectException(String msg) {
             super(msg);
         }
     }
@@ -291,10 +347,28 @@ public class TicketBooth {
     //                                                                            Accessor
     //                                                                            ========
     /**
-     * @return チケットの量
+     * 特定のチケットの数を返すメソッド
+     * @param originalEntranceCount 入場回数
+     * @param ticketTime "一日/夜のみ"の情報
      */
-    public int getQuantity() {
-        return quantity;
+    public Integer getQuantity(int originalEntranceCount, String ticketTime) {
+        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
+            if (originalEntranceCount == 1) {
+                return one_day_quantity;
+            }
+            if (originalEntranceCount == 2) {
+                return two_day_quantity;
+            }
+            if (originalEntranceCount == 4) {
+                return four_day_quantity;
+            }
+        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)
+                && originalEntranceCount == 2) {
+            return night_only_two_day_quantity;
+        }
+
+        throw new TicketTimeAndOriginalEntranceCountIncorrectException(
+                "TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
     }
 
     /**

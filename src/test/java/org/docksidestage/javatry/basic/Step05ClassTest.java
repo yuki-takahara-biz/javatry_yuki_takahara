@@ -15,12 +15,12 @@
  */
 package org.docksidestage.javatry.basic;
 
+import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.FOUR_DAY_PRICE;
 //TODO jflute チケットの値段と"allDay"・"nightOnly"の文字列をTicketBoothから取得するようにしました！
 import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.ONE_DAY_PRICE;
-import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.TWO_DAY_PRICE;
-import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.FOUR_DAY_PRICE;
 import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.TICKET_TIME_ALL_DAY_STRING;
 import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.TICKET_TIME_NIGHT_ONLY_STRING;
+import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.TWO_DAY_PRICE;
 
 import org.docksidestage.bizfw.basic.buyticket.Ticket;
 import org.docksidestage.bizfw.basic.buyticket.TicketBooth;
@@ -235,10 +235,32 @@ public class Step05ClassTest extends PlainTestCase {
     private void showTicketIfNeeds(Ticket ticket) {
         // done takahara 金額判定はヤバイ by jflute (2026/10/09)
         // done flute 直しました！
-        // TODO done 修行++: これって、キリないですよね？チケット種別の要素(軸)が増えない保証はない by jflute (2026/11/06)
+        // done 修行++: これって、キリないですよね？チケット種別の要素(軸)が増えない保証はない by jflute (2026/11/06)
         // e.g. 2日でallDayだけど、ご飯食べ放題というチケットを作るかもしれない
         // なので、そういう軸が増えても、修正が要らないif文にしたいところ。
-        // TODO jflute ↑showTicketメソッドをTicketクラスに用意して、チケットの種別を文字列に結合して返すようにしました！
+        // done jflute ↑showTicketメソッドをTicketクラスに用意して、チケットの種別を文字列に結合して返すようにしました！
+        //
+        // TODO takahara allDayとかと同じでスペルミスを防ぐために、定数利用したいところ by jflute (2026/11/27)
+        // と思ったけど、定数ではなかったので無理だった。。。
+        // 要素(軸)をshowTicket()に隠蔽しているのはGood。
+        // 一方で、showTicket()の文字列フォーマットに依存してしまっている。
+        // 同じ文字列表現を確実に作れるという保証が欲しい。
+        // e.g. ダミーチケットインスタンスを作る方式
+        //  if (ticket.showTicket().equals(new Ticket(-1, 2, "allDay").showTicket()) {
+        // とすれば、保証はされる。強引ではあるが、まだこっちの方がマシ。
+        // ただ強引なので、やるとしたら...TicketExpressionGenerator って別のクラスを作って...
+        // public String generateTicketExp(int originalEntranceCount, int ticketTime) {
+        //     return originalEntranceCount + "-day passport " + ticketTime;
+        // }
+        // e.g. 文字列生成ロジックを共有方式
+        //  if (ticket.showTicket().equals(new TicketExpressionGenerator(2, "allDay").generateTicketExp()) {
+        //  // ↑showTicket()自体もTicketExpressionGeneratorを使うように実装する。
+        // もし将来、要素(軸)が増えたら、Generatorの引数が増えるけどコンパイルエラーで気付ける。
+        // (要素(軸)を列挙したifの実装のときだったら、これが気付けなかったので、それよりはだいぶ進歩)
+        //
+        // ちなみに、スペルミスだけの話じゃなく、"2-day passport allDay" 方式だと、
+        // 要素(軸)が増えたときの自動追従がやっぱり効かないので、キリない問題が解決してない。
+        //
         if (ticket.showTicket().equals("2-day passport allDay")) { // write determination for two-day passport
             log("two-day passport");
         } else {
@@ -256,9 +278,16 @@ public class Step05ClassTest extends PlainTestCase {
     public void test_class_moreFix_wonder_four() {
         // TODO takahara 修行++: チケット種別が増えた時、if文の修正3つを1箇所にしたいところ by jflute (2026/11/06)
         // 今だと、ifが3箇所 + PRICE定義で1箇所 = 4箇所の修正が必要になっている。
+        // #1on1: それからさらに6箇所になった (2026/11/27)
+        // hint1: 6箇所全部同じ質のものではなく、4箇所と2箇所と分かれる。 (2026/11/27)
+        // 2箇所というのは、getQuantity() と assertQuantityEnough() になる。
+        // 4箇所と2箇所で、別の解決になる。(若干関連はするが、独立して解決はできる)
+        // なので、4箇所の方だけでまずif文なくしをやることは可能。
+        // 一方で、2箇所の方だけでも可能ではあるが、それは100点のものではない。
+
         // your confirmation code here
         TicketBooth booth = new TicketBooth();
-        // TODO done 突然、高すぎない？TicketBoothの定数定義を使えたらこういうことも起きない by jflute (2026/11/06)
+        // done 突然、高すぎない？TicketBoothの定数定義を使えたらこういうことも起きない by jflute (2026/11/06)
         TicketBuyResult buyResult = booth.buyPassport(FOUR_DAY_PRICE, 4, TICKET_TIME_ALL_DAY_STRING);
         Ticket fourDayPassport = buyResult.getTicket();
         // 1回目の使用
@@ -299,7 +328,7 @@ public class Step05ClassTest extends PlainTestCase {
         int handedMoney = 20000;
         TicketBuyResult buyResult = booth.buyPassport(handedMoney, 2, TICKET_TIME_ALL_DAY_STRING);
         Ticket ticket = buyResult.getTicket();
-        // TODO done unusedな変数が残ってる by jflute (2026/11/06)
+        // done unusedな変数が残ってる by jflute (2026/11/06)
         log("display price: " + ticket.getDisplayPrice());
         log("change: " + buyResult.getChange());
         log("original entrance count: " + ticket.getOriginalEntranceCount());

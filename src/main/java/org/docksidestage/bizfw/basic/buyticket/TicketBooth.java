@@ -39,6 +39,8 @@ public class TicketBooth {
     // ===================================================================================
     //                                                                           Attribute
     //                                                                           =========
+    // TODO takahara インスタンス変数はアンスコつなぎじゃなくキャメルケースでOK by jflute (2026/11/27)
+    // e.g. one_day_quantity → oneDayQuantity
     private int one_day_quantity = ONE_DAY_MAX_QUANTITY;
     private int two_day_quantity = TWO_DAY_MAX_QUANTITY;
     private int four_day_quantity = FOUR_DAY_MAX_QUANTITY;
@@ -82,8 +84,16 @@ public class TicketBooth {
      * @throws TicketShortMoneyException When the specified money is short for purchase.
      * @return チケット購入結果
      */
+    // TODO takahara 修行++: publicメソッドで、int と String の二つ引数でチケットの種類を指定する方式... by jflute (2026/11/27)
+    // 間違った組み合わせを入れるとassertで落とされるわけだど...そもそも間違った組み合わせを指定できないようにしたい。
+    //  e.g. buyPassport(10000, 3, "allDay");
+    // 間違った組み合わせだったらコンパイルエラーになるように、もしくは、そもそもそれが選べないようにするとか。
+    // 元々のbuyOneDayPassport(), buyTwoDayPassport()のメソッドでチケット種別を選ぶ方式だったら、
+    // この問題は解決されていた。それらbuyメソッドは、正しい組み合わせだけを確実に提供する仕組みだった。
+    // メニュー表みたいな役割をしていた。
+    // でも修行として、復活させないでどうにかしましょう(^^
     public TicketBuyResult buyPassport(int handedMoney, int originalEntranceCount, String ticketTime) {
-        // TODO done 変数宣言は、メソッドの先頭じゃなくてもOK。使う場面で宣言でOK。 by jflute (2026/11/06)
+        // done 変数宣言は、メソッドの先頭じゃなくてもOK。使う場面で宣言でOK。 by jflute (2026/11/06)
         // できるだけスコープは短くしたいところ。(可読性のために)
 
         initializePreviousBuyResult();
@@ -95,12 +105,23 @@ public class TicketBooth {
         // チケット種別ぐらいの抽象度であれば、何やってるのか？って疑問にもなりにくいかなと。
         // (ちなみに、jfluteは、GuestUseRequirement ってのも思いついたりした)
         // 今の時代は、文脈でプログラミングをしていくので、抽象化力が求められる。
-        // TODO done ↑というように直してみましょう by jflute (2026/11/06)
-        // TODO jflute ↑直しました！TICKET_TYPE_ALL_DAY_STRING / ...NIGHT_ONLY_STRING という変数を用意して、
+        // done ↑というように直してみましょう by jflute (2026/11/06)
+        // done jflute ↑直しました！TICKET_TYPE_ALL_DAY_STRING / ...NIGHT_ONLY_STRING という変数を用意して、
         //  それぞれに文字列を格納して利用するようにしました。
+        // #1on1: andの左右の抽象度がおかしかったからへんだったけど、粒度合ったのでわかりやすくなった (2026/11/27)
+        // これ以上は抽象化できないし、しない方がいいかも。
+        // これを assertTicketTypeCorrect() ってしてもわかりにくくなるので、
+        // ここはベタッと直感性を重視してandつなぎで良いのかなと。
+        // もし増えたら、e.g. assertTicketTypeElementRelationshipCorrect() ???
         assertTicketTimeAndOriginalEntranceCountCorrect(originalEntranceCount, ticketTime);
         assertQuantityEnough(originalEntranceCount, ticketTime);
         assertHandedMoneyEnough(handedMoney, originalEntranceCount, ticketTime);
+
+        // TODO takahara priceインスタンス変数をメソッド内解決するか？buyで管理するか？ by jflute (2026/11/27)
+        // どっちかに寄せたほうがわかりやすいかなってところ。
+        // A. addSalesProceeds(), calculateChange()って完全に利用箇所もメソッド内に閉じさせるのか？
+        // B. price = calculatePrice() とかにして、変数の扱いはbuyで全部見えるようにするか？
+        // インスタンス変数は共有変数として便利なんだけど、その分追いづらくなるので使い方のポリシーは一貫性があった方が良い。
         calculatePrice(originalEntranceCount, ticketTime);
         subractQuantity(originalEntranceCount, ticketTime);
 
@@ -132,6 +153,7 @@ public class TicketBooth {
         price = 0;
     }
 
+    // TODO takahara javadoc, チケット種別じゃなくて利用可能な時間帯 by jflute (2026/11/27)
     /**
      * チケット種別と入場回数が、販売可能な組み合わせであることを確認する。
      * @param ticketTime 利用可能な時間帯（allDay または nightOnly）
@@ -204,16 +226,16 @@ public class TicketBooth {
                 quantity = two_day_quantity;
             } else if (originalEntranceCount == 4) {
                 quantity = four_day_quantity;
-            }else{
+            } else {
                 throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
         } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             if (originalEntranceCount == 2) {
                 quantity = night_only_two_day_quantity;
-            }else{
+            } else {
                 throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
-        }else{
+        } else {
             throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
         }
         if (quantity <= 0) {
@@ -223,7 +245,7 @@ public class TicketBooth {
 
     // #1on1: 銀座のjazzbarのお話。jazzfluteのお話。jfluteのお話 (2026/10/23)
     // done jflute handedMoneyが買いたいチケットに対して十分かどうかを判別する関数を追加しました！
-    // TODO done こっちも is で throw するのではなく、assertにしましょう by jflute (2026/11/06)
+    // done こっちも is で throw するのではなく、assertにしましょう by jflute (2026/11/06)
     /**
      * 渡されたお金が、入場回数・チケットタイプに照らして十分あるかを確認するメソッド
      * @param handedMoney The money (amount) handed over from park guest. (NotNull, NotMinus)
@@ -273,7 +295,7 @@ public class TicketBooth {
         // エラーが出るタイミング二種類: コンパイルエラー(チェック)、実行時エラー(チェック)
         // 今のassertは実行時エラー。でもコンパイルエラーにできた方がベター。
         // hint1: すでに ONE_DAY_PRICE, TWO_DAY_PRICE の指定はタイプセーフになっている。
-        // TODO takahara ↑同じ要領で、"allDay" や "nightOnly" もスペルミスをコンパイルエラーに by jflute (2026/11/06)
+        // done takahara ↑同じ要領で、"allDay" や "nightOnly" もスペルミスをコンパイルエラーに by jflute (2026/11/06)
         if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
             if (originalEntranceCount == 1) {
                 price = ONE_DAY_PRICE;
@@ -294,7 +316,7 @@ public class TicketBooth {
      * @param originalEntranceCount 入場回数
      * @param ticketTime "一日/夜のみ"の情報
      */
-    private void subractQuantity(int originalEntranceCount, String ticketTime){
+    private void subractQuantity(int originalEntranceCount, String ticketTime) {
         if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
             if (originalEntranceCount == 1) {
                 one_day_quantity--;
@@ -302,16 +324,16 @@ public class TicketBooth {
                 two_day_quantity--;
             } else if (originalEntranceCount == 4) {
                 four_day_quantity--;
-            }else{
+            } else {
                 throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
         } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             if (originalEntranceCount == 2) {
                 night_only_two_day_quantity--;
-            }else{
+            } else {
                 throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
-        }else{
+        } else {
             throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
         }
     }
@@ -346,6 +368,7 @@ public class TicketBooth {
     // ===================================================================================
     //                                                                            Accessor
     //                                                                            ========
+    // TODO takahara javadoc, 戻り値の説明がない by jflute (2026/11/27)
     /**
      * 特定のチケットの数を返すメソッド
      * @param originalEntranceCount 入場回数
@@ -362,13 +385,11 @@ public class TicketBooth {
             if (originalEntranceCount == 4) {
                 return four_day_quantity;
             }
-        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)
-                && originalEntranceCount == 2) {
+        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING) && originalEntranceCount == 2) {
             return night_only_two_day_quantity;
         }
 
-        throw new TicketTimeAndOriginalEntranceCountIncorrectException(
-                "TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
+        throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
     }
 
     /**

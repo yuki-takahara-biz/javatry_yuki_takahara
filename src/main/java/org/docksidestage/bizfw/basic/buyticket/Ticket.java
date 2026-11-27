@@ -62,26 +62,35 @@ public class Ticket {
     // ===================================================================================
     //                                                                             In Park
     //                                                                             =======
-    // TODO done いつから夜？ってのをJavaDocで示さないと呼びにくい by jflute (2026/11/06)
-    // TODO done 現在が夜であるかどうか？って使う人によって変わりますか？ by jflute (2026/11/06)
+    // done いつから夜？ってのをJavaDocで示さないと呼びにくい by jflute (2026/11/06)
+    // done 現在が夜であるかどうか？って使う人によって変わりますか？ by jflute (2026/11/06)
     // 現実、お客さんが「今夜です、だから入ります」とは言わない。夜かどうかの判断は誰でもできる。
     // なんだったら、受け付ける側がちゃんと「うむ、今夜だな」って判断をするもの。
     // $確かに、なので doInPark() の中で判断するもの。
-    // TODO jflute ↑夜かどうかはTicket側のdoInParkメソッド内で判断するようにしました！
+    // done jflute ↑夜かどうかはTicket側のdoInParkメソッド内で判断するようにしました！
 
     // TODO takahara 修行++: ただ、それをやると、UnitTestでの動作確認が、UnitTest実行タイミングに左右されて、 (2026/11/06)
     // 入れるケースと入れないケースの両方を器用に確認することがしづらくなってしまう。
     // でも工夫でどうにかしたいところ。
     // TODO jflute ↑対策法を調査してもいまいちよく分からなかったです🤔ご教授願います🙇
+    // #1on1: テストの時だけnow()を差し替えたい、でも引数以外の方法で (2026/11/27)
+    // xxxxdoInParkForUnitTest(LocalTime now) はあるけど...
+    // これはちょっと本物のpublicメソッドを呼ばないので、100点ではない。
+    // step6 にいってからにしましょう。
     /**
      * チケットを使用して入場するためのメソッド。現在が夜であるかどうかの情報を受け取る。
      */
     public void doInPark() {
+        // TODO takahara night関係ないチケットのときに無駄処理が走ってしまう by jflute (2026/11/27)
         LocalTime currentTime = LocalTime.now();
+        // TODO takahara 修行++: 18時〜22時が夜という定義、他のNightOnlyで時間が違う場合も対応できるように by jflute (2026/11/27)
+        // 少なくとも、共通的なメソッドの中で特定のNightOnlyの定義が入らないようにしたいところ。
+        // 少なくとも少なくとも、何時からってデータ的な定義はここに入れ込みたくない。
         LocalTime nightStartTime = LocalTime.of(18, 0);
         LocalTime nightEndTime = LocalTime.of(22, 0);
-        boolean isNight = !currentTime.isBefore(nightStartTime) &&  currentTime.isBefore(nightEndTime);
+        boolean isNight = !currentTime.isBefore(nightStartTime) && currentTime.isBefore(nightEndTime);
 
+        // TODO takahara 定数が使われていない by jflute (2026/11/27)
         if (!isNight && ticketTime.equals("nightOnly")) {
             throw new IllegalStateException("Night only ticket cannot be used now");
         }
@@ -99,16 +108,15 @@ public class Ticket {
      * チケットの種類を文字列にして返すメソッド。(e.g. 2-day passport for nightOnly)
      * @return チケットの種類の文字列
      */
-    // TODO jflute チケットの種類を文字列にして返すメソッド作成しました。
-    //
-    public String showTicket(){
+    // done jflute チケットの種類を文字列にして返すメソッド作成しました。
+    public String showTicket() {
         return originalEntranceCount + "-day passport " + ticketTime;
     }
 
     // ===================================================================================
     //                                                                            Accessor
     //                                                                        ========
-    // TODO done TicketBuyResultでの話を思い出して、getterに説明は要らないかなと by jflute (2026/11/06)
+    // done TicketBuyResultでの話を思い出して、getterに説明は要らないかなと by jflute (2026/11/06)
     /**
      * @return チケットの値段
      */

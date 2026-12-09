@@ -90,7 +90,7 @@ public class Ticket {
      */
     public void doInPark() {
         // TODO done takahara night関係ないチケットのときに無駄処理が走ってしまう by jflute (2026/11/27)
-        // ↑ 処理の順番を調子しました by Takahara
+        // ↑ 処理の順番を調整しました by Takahara
         // TODO done takahara 定数が使われていない by jflute (2026/11/27)
         // ↑ TICKET_TIME_NIGHT_ONLY_STRING を使う形に直しました（が、後で消しましたので残っていないです。一応to doは残しておきます）by Takahara
         // TODO done takahara 修行++: 18時〜22時が夜という定義、他のNightOnlyで時間が違う場合も対応できるように by jflute (2026/11/27)
@@ -105,7 +105,7 @@ public class Ticket {
             }
         }
         if (isTicketUsedUp) {
-            throw new IllegalStateException("Already in park by this ticket: displayedPrice=" + displayPrice);
+            throw new IllegalStateException("Already in park by this ticket");
         } else {
             remainingEntranceCount--;
             if (remainingEntranceCount == 0) {
@@ -139,7 +139,7 @@ public class Ticket {
      */
     public int getOriginalEntranceCount() {
         return originalEntranceCount;
-    };
+    }
 
     // done jflute ticketTimeを返すようなメソッドを追加しました
     /**
@@ -147,7 +147,7 @@ public class Ticket {
      */
     public String getTicketTime() {
         return ticketTime;
-    };
+    }
 
     /**
      * @return チケットを使い切ったかどうか

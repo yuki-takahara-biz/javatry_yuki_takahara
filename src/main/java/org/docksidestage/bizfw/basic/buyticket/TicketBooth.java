@@ -95,7 +95,7 @@ public class TicketBooth {
     // この問題は解決されていた。それらbuyメソッドは、正しい組み合わせだけを確実に提供する仕組みだった。
     // メニュー表みたいな役割をしていた。
     // でも修行として、復活させないでどうにかしましょう(^^
-    // TODO jflute ↑enumを使用してどうにかしたいと思っています🤔ちょっと作業に時間がかかりそうなので再来週までの課題とさせてください🙇 by takahara
+    // TODO jflute ↑enumを使用してどうにかしたいと思っています!🤔ちょっと作業に時間がかかりそうなので再来週までの課題とさせてください🙇 by takahara
     public TicketBuyResult buyPassport(int handedMoney, int originalEntranceCount, String ticketTime) {
         // done 変数宣言は、メソッドの先頭じゃなくてもOK。使う場面で宣言でOK。 by jflute (2026/11/06)
         // できるだけスコープは短くしたいところ。(可読性のために)

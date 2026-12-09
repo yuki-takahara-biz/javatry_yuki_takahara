@@ -37,8 +37,8 @@ public class Ticket {
     private final int displayPrice; // written on ticket, park guest can watch this
     private final int originalEntranceCount; // 初めの入場回数を保存する
     private final String ticketTime; // 一日中利用可能な場合は`allDay`が入り、夜のみの場合は`nightOnly`が入るような変数を用意しました
-    private final LocalTime availableStartTime; // 入場可能な開始時刻
-    private final LocalTime availableEndTime; // 入場可能な終了時刻
+    private final LocalTime availableStartTime; // 入場開始時刻
+    private final LocalTime availableEndTime; // 入場終了時刻
 
     private boolean isTicketUsedUp; // true means this ticket is unavailable
     private int remainingEntranceCount; //残りの入場回数を減らしていく
@@ -61,7 +61,7 @@ public class Ticket {
         // done jflute TicketBoothから利用可能な時間帯（allDay: 一日中、nightOnly: 夜のみ）を受け取るようにしました。
         this.ticketTime = ticketTime;
 
-        // 入場可能な時間帯
+        // 入場開始時刻・入場終了時刻を受け取るようにしました
         this.availableStartTime = availableStartTime;
         this.availableEndTime = availableEndTime;
     }
@@ -92,11 +92,11 @@ public class Ticket {
         // TODO done takahara night関係ないチケットのときに無駄処理が走ってしまう by jflute (2026/11/27)
         // ↑ 処理の順番を調子しました by Takahara
         // TODO done takahara 定数が使われていない by jflute (2026/11/27)
-        // ↑ TICKET_TIME_NIGHT_ONLY_STRING を使う形に直しました（が、後で消しました）by Takahara
+        // ↑ TICKET_TIME_NIGHT_ONLY_STRING を使う形に直しました（が、後で消しましたので残っていないです。一応to doは残しておきます）by Takahara
         // TODO done takahara 修行++: 18時〜22時が夜という定義、他のNightOnlyで時間が違う場合も対応できるように by jflute (2026/11/27)
         // 少なくとも、共通的なメソッドの中で特定のNightOnlyの定義が入らないようにしたいところ。
         // 少なくとも少なくとも、何時からってデータ的な定義はここに入れ込みたくない。
-        // ↑ Ticketクラスで入場開始時刻と終了時刻を管理するようにしました by Takahara
+        // ↑ Ticketクラスで入場開始時刻と終了時刻を管理できるようにし、柔軟に時間を管理できるようにしました！ by Takahara
         if (availableStartTime != null && availableEndTime != null) { // 時間制限のあるチケットだけ判定する
             LocalTime currentTime = LocalTime.now();
             boolean isAvailableTime = !currentTime.isBefore(availableStartTime) && currentTime.isBefore(availableEndTime);

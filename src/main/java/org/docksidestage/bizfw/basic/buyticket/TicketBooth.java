@@ -95,6 +95,7 @@ public class TicketBooth {
     // この問題は解決されていた。それらbuyメソッドは、正しい組み合わせだけを確実に提供する仕組みだった。
     // メニュー表みたいな役割をしていた。
     // でも修行として、復活させないでどうにかしましょう(^^
+    // TODO jflute ↑enumを使用してどうにかしたいと思っています🤔ちょっと作業に時間がかかりそうなので再来週までの課題とさせてください🙇 by takahara
     public TicketBuyResult buyPassport(int handedMoney, int originalEntranceCount, String ticketTime) {
         // done 変数宣言は、メソッドの先頭じゃなくてもOK。使う場面で宣言でOK。 by jflute (2026/11/06)
         // できるだけスコープは短くしたいところ。(可読性のために)
@@ -124,6 +125,7 @@ public class TicketBooth {
         // A. addSalesProceeds(), calculateChange()って完全に利用箇所もメソッド内に閉じさせるのか？
         // B. price = calculatePrice() とかにして、変数の扱いはbuyで全部見えるようにするか？
         // インスタンス変数は共有変数として便利なんだけど、その分追いづらくなるので使い方のポリシーは一貫性があった方が良い。
+        // ↑ Bの方を採用しました！ by Takahara
         int price = calculatePrice(originalEntranceCount, ticketTime);
         subtractQuantity(originalEntranceCount, ticketTime);
         addSalesProceeds(price);
@@ -133,7 +135,7 @@ public class TicketBooth {
         if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             ticket = new Ticket(price, originalEntranceCount, ticketTime, NIGHT_ONLY_START_TIME, NIGHT_ONLY_END_TIME);
         } else {
-            ticket = new Ticket(price, originalEntranceCount, ticketTime, null, null); // allDay: no time restriction
+            ticket = new Ticket(price, originalEntranceCount, ticketTime, null, null);
         }
         return new TicketBuyResult(change, ticket);
     }

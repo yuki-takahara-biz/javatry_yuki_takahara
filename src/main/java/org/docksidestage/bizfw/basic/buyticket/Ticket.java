@@ -79,7 +79,7 @@ public class Ticket {
     // TODO takahara 修行++: ただ、それをやると、UnitTestでの動作確認が、UnitTest実行タイミングに左右されて、 (2026/11/06)
     // 入れるケースと入れないケースの両方を器用に確認することがしづらくなってしまう。
     // でも工夫でどうにかしたいところ。
-    // TODO jflute ↑対策法を調査してもいまいちよく分からなかったです🤔ご教授願います🙇
+    // done jflute ↑対策法を調査してもいまいちよく分からなかったです🤔ご教授願います🙇
     // #1on1: テストの時だけnow()を差し替えたい、でも引数以外の方法で (2026/11/27)
     // xxxxdoInParkForUnitTest(LocalTime now) はあるけど...
     // これはちょっと本物のpublicメソッドを呼ばないので、100点ではない。
@@ -89,11 +89,11 @@ public class Ticket {
      * 入場可能な時間帯が決まっているチケット(e.g. nightOnly)は、その時間帯でないと入場できない。
      */
     public void doInPark() {
-        // TODO done takahara night関係ないチケットのときに無駄処理が走ってしまう by jflute (2026/11/27)
+        // done takahara night関係ないチケットのときに無駄処理が走ってしまう by jflute (2026/11/27)
         // ↑ 処理の順番を調整しました by Takahara
-        // TODO done takahara 定数が使われていない by jflute (2026/11/27)
+        // done takahara 定数が使われていない by jflute (2026/11/27)
         // ↑ TICKET_TIME_NIGHT_ONLY_STRING を使う形に直しました（が、後で消しましたので残っていないです。一応to doは残しておきます）by Takahara
-        // TODO done takahara 修行++: 18時〜22時が夜という定義、他のNightOnlyで時間が違う場合も対応できるように by jflute (2026/11/27)
+        // done takahara 修行++: 18時〜22時が夜という定義、他のNightOnlyで時間が違う場合も対応できるように by jflute (2026/11/27)
         // 少なくとも、共通的なメソッドの中で特定のNightOnlyの定義が入らないようにしたいところ。
         // 少なくとも少なくとも、何時からってデータ的な定義はここに入れ込みたくない。
         // ↑ Ticketクラスで入場開始時刻と終了時刻を管理できるようにし、柔軟に時間を管理できるようにしました！ by Takahara

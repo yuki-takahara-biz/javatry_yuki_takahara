@@ -43,7 +43,7 @@ public class TicketBooth {
     // ===================================================================================
     //                                                                           Attribute
     //                                                                           =========
-    // TODO done takahara インスタンス変数はアンスコつなぎじゃなくキャメルケースでOK by jflute (2026/11/27)
+    // done takahara インスタンス変数はアンスコつなぎじゃなくキャメルケースでOK by jflute (2026/11/27)
     // e.g. one_day_quantity → oneDayQuantity
     private int oneDayQuantity = ONE_DAY_MAX_QUANTITY;
     private int twoDayQuantity = TWO_DAY_MAX_QUANTITY;
@@ -96,6 +96,7 @@ public class TicketBooth {
     // メニュー表みたいな役割をしていた。
     // でも修行として、復活させないでどうにかしましょう(^^
     // TODO jflute ↑enumを使用してどうにかしたいと思っています!🤔ちょっと作業に時間がかかりそうなので再来週までの課題とさせてください🙇 by takahara
+    // #1on1: enumをしっかり使いこなすことで世界がガラリと変わりそう (2026/12/11)
     public TicketBuyResult buyPassport(int handedMoney, int originalEntranceCount, String ticketTime) {
         // done 変数宣言は、メソッドの先頭じゃなくてもOK。使う場面で宣言でOK。 by jflute (2026/11/06)
         // できるだけスコープは短くしたいところ。(可読性のために)
@@ -120,12 +121,15 @@ public class TicketBooth {
         assertQuantityEnough(originalEntranceCount, ticketTime);
         assertHandedMoneyEnough(handedMoney, originalEntranceCount, ticketTime);
 
-        // TODO done takahara priceインスタンス変数をメソッド内解決するか？buyで管理するか？ by jflute (2026/11/27)
+        // done takahara priceインスタンス変数をメソッド内解決するか？buyで管理するか？ by jflute (2026/11/27)
         // どっちかに寄せたほうがわかりやすいかなってところ。
         // A. addSalesProceeds(), calculateChange()って完全に利用箇所もメソッド内に閉じさせるのか？
         // B. price = calculatePrice() とかにして、変数の扱いはbuyで全部見えるようにするか？
         // インスタンス変数は共有変数として便利なんだけど、その分追いづらくなるので使い方のポリシーは一貫性があった方が良い。
         // ↑ Bの方を採用しました！ by Takahara
+        // #1on1: インスタンス変数方式だったときの、マルチスレッド対応のお話 (2026/12/11)
+        // インスタンス変数は、インスタンスとライフサイクルが同じデータのときに使うのが良い。
+        // (このpriceは、呼び出し単位で変わっていくるものなので、インスタンス単位ではない)
         int price = calculatePrice(originalEntranceCount, ticketTime);
         subtractQuantity(originalEntranceCount, ticketTime);
         addSalesProceeds(price);
@@ -152,7 +156,7 @@ public class TicketBooth {
     // 一方で、別の処理がpriceを使ってしまってゴミが残ったりするとイヤってのもあるので、
     // 最初の時点でinitializeするのも悪くはない。なんだったら両方呼んじゃうってのもアリ。
 
-    // TODO done takahara javadoc, チケット種別じゃなくて利用可能な時間帯 by jflute (2026/11/27)
+    // done takahara javadoc, チケット種別じゃなくて利用可能な時間帯 by jflute (2026/11/27)
     /**
      * 利用可能な時間帯と入場回数が、販売可能な組み合わせであることを確認する。
      * @param ticketTime 利用可能な時間帯（allDay または nightOnly）
@@ -304,16 +308,16 @@ public class TicketBooth {
                 price = TWO_DAY_PRICE;
             } else if (originalEntranceCount == 4) {
                 price = FOUR_DAY_PRICE;
-            }else{
+            } else {
                 throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
         } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             if (originalEntranceCount == 2) {
                 price = NIGHT_ONLY_TWO_DAY_PRICE;
-            }else{
+            } else {
                 throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
-        }else{
+        } else {
             throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
         }
         return price;
@@ -388,7 +392,7 @@ public class TicketBooth {
     // ===================================================================================
     //                                                                            Accessor
     //                                                                            ========
-    // TODO done takahara javadoc, 戻り値の説明がない by jflute (2026/11/27)
+    // done takahara javadoc, 戻り値の説明がない by jflute (2026/11/27)
     /**
      * 特定のチケットの数を返すメソッド
      * @param originalEntranceCount 入場回数

@@ -386,4 +386,6 @@ public class Step05ClassTest extends PlainTestCase {
         ticket.doInPark();
         ticket.doInPark();
     }
+    
+    // TODO takahara step6のコメントアウトを戻しておいてください by jflute (2026/12/11)
 }

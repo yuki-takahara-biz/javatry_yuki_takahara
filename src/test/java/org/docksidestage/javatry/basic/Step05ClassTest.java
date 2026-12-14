@@ -15,13 +15,10 @@
  */
 package org.docksidestage.javatry.basic;
 
-import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.FOUR_DAY_PRICE;
-//TODO jflute チケットの値段と"allDay"・"nightOnly"の文字列をTicketBoothから取得するようにしました！
-import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.ONE_DAY_PRICE;
-import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.TICKET_TIME_ALL_DAY_STRING;
-import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.TICKET_TIME_NIGHT_ONLY_STRING;
-import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.TWO_DAY_PRICE;
+// ONE_DAY_PRICEなどの値をインポート
+import static org.docksidestage.bizfw.basic.buyticket.TicketBooth.*;
 
+import org.docksidestage.bizfw.basic.buyticket.TicketType;
 import org.docksidestage.bizfw.basic.buyticket.Ticket;
 import org.docksidestage.bizfw.basic.buyticket.TicketBooth;
 import org.docksidestage.bizfw.basic.buyticket.TicketBooth.TicketShortMoneyException;
@@ -51,15 +48,15 @@ public class Step05ClassTest extends PlainTestCase {
      */
     public void test_class_howToUse_basic() {
         TicketBooth booth = new TicketBooth();
-        booth.buyPassport(ONE_DAY_PRICE, 1, TICKET_TIME_ALL_DAY_STRING);
-        int sea = booth.getQuantity(1, TICKET_TIME_ALL_DAY_STRING);
+        booth.buyPassport(ONE_DAY_PRICE, TicketType.ONE_DAY);
+        int sea = booth.getQuantity(TicketType.ONE_DAY);
         log(sea); // your answer? => 9
     }
 
     /** Same as the previous method question. (前のメソッドの質問と同じ) */
     public void test_class_howToUse_overpay() {
         TicketBooth booth = new TicketBooth();
-        booth.buyPassport(10000, 1, TICKET_TIME_ALL_DAY_STRING);
+        booth.buyPassport(10000, TicketType.ONE_DAY);
         Integer sea = booth.getSalesProceeds();
         log(sea); // your answer? => 10000 (初回購入時はsalesProceedsがnullなのでsalesProceeds = handedMoney)
         // （注）後のエクササイズでTicketBooth.javaを修正したため現在は7400になります
@@ -83,12 +80,12 @@ public class Step05ClassTest extends PlainTestCase {
         TicketBooth booth = new TicketBooth();
         int handedMoney = 7399;
         try {
-            booth.buyPassport(handedMoney, 1, TICKET_TIME_ALL_DAY_STRING);
+            booth.buyPassport(handedMoney, TicketType.ONE_DAY);
             fail("always exception but none");
         } catch (TicketShortMoneyException continued) {
             log("Failed to buy one-day passport: money=" + handedMoney, continued);
         }
-        return booth.getQuantity(1, TICKET_TIME_ALL_DAY_STRING);
+        return booth.getQuantity(TicketType.ONE_DAY);
     }
 
     // ===================================================================================
@@ -109,7 +106,7 @@ public class Step05ClassTest extends PlainTestCase {
      */
     public void test_class_letsFix_salesProceedsIncrease() {
         TicketBooth booth = new TicketBooth();
-        booth.buyPassport(10000, 1, TICKET_TIME_ALL_DAY_STRING);
+        booth.buyPassport(10000, TicketType.ONE_DAY);
         Integer sea = booth.getSalesProceeds();
         log(sea); // should be same as one-day price, visual check here
     }
@@ -140,12 +137,12 @@ public class Step05ClassTest extends PlainTestCase {
         // uncomment after making the method
         TicketBooth booth = new TicketBooth();
         int money = TWO_DAY_PRICE + 800; // 多めにお金を渡す
-        TicketBuyResult result = booth.buyPassport(money, 2, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult result = booth.buyPassport(money, TicketType.TWO_DAY);
         Integer sea = booth.getSalesProceeds() + result.getChange();
         log(sea); // should be same as money
 
         // and show two-day passport quantity here
-        int quantity = booth.getQuantity(2, TICKET_TIME_ALL_DAY_STRING);
+        int quantity = booth.getQuantity(TicketType.TWO_DAY);
         log(quantity);
     }
 
@@ -155,8 +152,8 @@ public class Step05ClassTest extends PlainTestCase {
      */
     public void test_class_letsFix_refactor_recycle() {
         TicketBooth booth = new TicketBooth();
-        booth.buyPassport(10000, 1, TICKET_TIME_ALL_DAY_STRING);
-        log(booth.getQuantity(1, TICKET_TIME_ALL_DAY_STRING), booth.getSalesProceeds()); // should be same as before-fix
+        booth.buyPassport(10000, TicketType.ONE_DAY);
+        log(booth.getQuantity(TicketType.ONE_DAY), booth.getSalesProceeds()); // should be same as before-fix
     }
 
     // done jfulte noniwa 以下からチェックをお願いします🙇
@@ -173,9 +170,9 @@ public class Step05ClassTest extends PlainTestCase {
     public void test_class_moreFix_return_ticket() {
         // uncomment out after modifying the method
         TicketBooth booth = new TicketBooth();
-        TicketBuyResult result = booth.buyPassport(10000, 1, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult result = booth.buyPassport(10000, TicketType.ONE_DAY);
         Ticket ticket = result.getTicket();
-        log(ticket.getDisplayPrice()); // should be same as one-day price
+        log(ticket.getTicketType().getPrice()); // should be same as one-day price
         log(ticket.isTicketUsedUp()); // should be false
         ticket.doInPark();
         log(ticket.isTicketUsedUp()); // should be true
@@ -189,10 +186,10 @@ public class Step05ClassTest extends PlainTestCase {
         // uncomment after modifying the method
         TicketBooth booth = new TicketBooth();
         int handedMoney = 20000;
-        TicketBuyResult buyResult = booth.buyPassport(handedMoney, 2, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult buyResult = booth.buyPassport(handedMoney, TicketType.TWO_DAY);
         Ticket twoDayPassport = buyResult.getTicket();
         int change = buyResult.getChange();
-        log(twoDayPassport.getDisplayPrice() + change); // should be same as money
+        log(twoDayPassport.getTicketType().getPrice() + change); // should be same as money
     }
 
     /**
@@ -203,7 +200,7 @@ public class Step05ClassTest extends PlainTestCase {
         // your confirmation code here
         TicketBooth booth = new TicketBooth();
         int handedMoney = 20000;
-        TicketBuyResult buyResult = booth.buyPassport(handedMoney, 2, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult buyResult = booth.buyPassport(handedMoney, TicketType.TWO_DAY);
         Ticket twoDayPassport = buyResult.getTicket();
         // 1回目の使用
         twoDayPassport.doInPark();
@@ -223,10 +220,10 @@ public class Step05ClassTest extends PlainTestCase {
     public void test_class_moreFix_whetherTicketTime() {
         // uncomment when you implement this exercise
         TicketBooth booth = new TicketBooth();
-        TicketBuyResult oneDayBuyResult = booth.buyPassport(10000, 1, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult oneDayBuyResult = booth.buyPassport(10000, TicketType.ONE_DAY);
         Ticket oneDayPassport = oneDayBuyResult.getTicket();
         showTicketIfNeeds(oneDayPassport);
-        TicketBuyResult twoDayBuyResult = booth.buyPassport(13200, 2, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult twoDayBuyResult = booth.buyPassport(13200, TicketType.TWO_DAY);
         Ticket twoDayPassport = twoDayBuyResult.getTicket();
         showTicketIfNeeds(twoDayPassport);
     }
@@ -261,7 +258,7 @@ public class Step05ClassTest extends PlainTestCase {
         // ちなみに、スペルミスだけの話じゃなく、"2-day passport allDay" 方式だと、
         // 要素(軸)が増えたときの自動追従がやっぱり効かないので、キリない問題が解決してない。
         //
-        if (ticket.showTicket().equals("2-day passport allDay")) { // write determination for two-day passport
+        if (ticket.getTicketType() == TicketType.TWO_DAY) { // write determination for two-day passport
             log("two-day passport");
         } else {
             log("other");
@@ -288,7 +285,7 @@ public class Step05ClassTest extends PlainTestCase {
         // your confirmation code here
         TicketBooth booth = new TicketBooth();
         // done 突然、高すぎない？TicketBoothの定数定義を使えたらこういうことも起きない by jflute (2026/11/06)
-        TicketBuyResult buyResult = booth.buyPassport(FOUR_DAY_PRICE, 4, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult buyResult = booth.buyPassport(FOUR_DAY_PRICE, TicketType.FOUR_DAY);
         Ticket fourDayPassport = buyResult.getTicket();
         // 1回目の使用
         for (int i = 0; i < 4; i++) {
@@ -306,7 +303,7 @@ public class Step05ClassTest extends PlainTestCase {
     public void test_class_moreFix_wonder_night() {
         // your confirmation code here
         TicketBooth booth = new TicketBooth();
-        TicketBuyResult buyResult = booth.buyPassport(ONE_DAY_PRICE, 2, TICKET_TIME_NIGHT_ONLY_STRING);
+        TicketBuyResult buyResult = booth.buyPassport(NIGHT_ONLY_TWO_DAY_PRICE, TicketType.NIGHT_ONLY_TWO_DAY);
         Ticket nightOnlyTwoDayPassport = buyResult.getTicket();
 
         nightOnlyTwoDayPassport.doInPark(); // ここは正常に動作するはず
@@ -326,13 +323,13 @@ public class Step05ClassTest extends PlainTestCase {
         // チケット購入→使用の流れのコードを動かしてみる
         TicketBooth booth = new TicketBooth();
         int handedMoney = 20000;
-        TicketBuyResult buyResult = booth.buyPassport(handedMoney, 2, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult buyResult = booth.buyPassport(handedMoney, TicketType.TWO_DAY);
         Ticket ticket = buyResult.getTicket();
         // done unusedな変数が残ってる by jflute (2026/11/06)
-        log("display price: " + ticket.getDisplayPrice());
+        log("display price: " + ticket.getTicketType().getPrice());
         log("change: " + buyResult.getChange());
-        log("original entrance count: " + ticket.getOriginalEntranceCount());
-        log("ticket time: " + ticket.getTicketTime());
+        log("original entrance count: " + ticket.getTicketType().getOriginalEntranceCount());
+        log("ticket time: " + ticket.getTicketType().getTicketTime());
         log("already in: " + ticket.isTicketUsedUp());
         ticket.doInPark();
         ticket.doInPark(); // all dayのチケットは夜でも入れるような仕様にした
@@ -351,12 +348,12 @@ public class Step05ClassTest extends PlainTestCase {
         // チケット購入→使用の流れのコードを動かしてみる
         TicketBooth booth = new TicketBooth();
         int handedMoney = 20000;
-        TicketBuyResult buyResult = booth.buyPassport(handedMoney, 2, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult buyResult = booth.buyPassport(handedMoney, TicketType.TWO_DAY);
         Ticket ticket = buyResult.getTicket();
-        log("display price: " + ticket.getDisplayPrice());
+        log("display price: " + ticket.getTicketType().getPrice());
         log("change: " + buyResult.getChange());
-        log("original entrance count: " + ticket.getOriginalEntranceCount());
-        log("ticket time: " + ticket.getTicketTime());
+        log("original entrance count: " + ticket.getTicketType().getOriginalEntranceCount());
+        log("ticket time: " + ticket.getTicketType().getTicketTime());
         log("already in: " + ticket.isTicketUsedUp());
         ticket.doInPark();
         ticket.doInPark(); // all dayのチケットは夜でも入れるような仕様にした
@@ -376,12 +373,12 @@ public class Step05ClassTest extends PlainTestCase {
         // your confirmation code here
         TicketBooth booth = new TicketBooth();
         int handedMoney = 20000;
-        TicketBuyResult buyResult = booth.buyPassport(handedMoney, 2, TICKET_TIME_ALL_DAY_STRING);
+        TicketBuyResult buyResult = booth.buyPassport(handedMoney, TicketType.TWO_DAY);
         Ticket ticket = buyResult.getTicket();
-        log("display price: " + ticket.getDisplayPrice());
+        log("display price: " + ticket.getTicketType().getPrice());
         log("change: " + buyResult.getChange());
-        log("original entrance count: " + ticket.getOriginalEntranceCount());
-        log("ticket time: " + ticket.getTicketTime());
+        log("original entrance count: " + ticket.getTicketType().getOriginalEntranceCount());
+        log("ticket time: " + ticket.getTicketType().getTicketTime());
         log("already in: " + ticket.isTicketUsedUp());
         ticket.doInPark();
         ticket.doInPark();

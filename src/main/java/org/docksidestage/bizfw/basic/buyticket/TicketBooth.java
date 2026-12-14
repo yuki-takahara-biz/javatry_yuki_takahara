@@ -15,8 +15,6 @@
  */
 package org.docksidestage.bizfw.basic.buyticket;
 
-import java.time.LocalTime;
-
 /**
  * @author jflute, takahara
  */
@@ -31,8 +29,6 @@ public class TicketBooth {
     public static final int NIGHT_ONLY_TWO_DAY_PRICE = 7400;
     public static final String TICKET_TIME_ALL_DAY_STRING = "allDay";
     public static final String TICKET_TIME_NIGHT_ONLY_STRING = "nightOnly";
-    private static final LocalTime NIGHT_ONLY_START_TIME = LocalTime.of(18, 0); // この時刻を含む
-    private static final LocalTime NIGHT_ONLY_END_TIME = LocalTime.of(22, 0); // この時刻を含まない
 
     private static final int ONE_DAY_MAX_QUANTITY = 10;
     private static final int TWO_DAY_MAX_QUANTITY = 10;
@@ -68,8 +64,7 @@ public class TicketBooth {
     /**
      * パークの来園者に対してチケット購入結果を返すメソッド。
      * @param handedMoney The money (amount) handed over from park guest. (NotNull, NotMinus)
-     * @param originalEntranceCount 何日利用できるチケットか
-     * @param ticketTime 利用可能な時間帯。終日利用はallDay、夜のみ利用はnightOnly
+     * @param ticketType チケット種別
      * @throws TicketSoldOutException When ticket in booth is sold out.
      * @throws TicketShortMoneyException When the specified money is short for purchase.
      * @return チケット購入結果
@@ -82,55 +77,31 @@ public class TicketBooth {
     // この問題は解決されていた。それらbuyメソッドは、正しい組み合わせだけを確実に提供する仕組みだった。
     // メニュー表みたいな役割をしていた。
     // でも修行として、復活させないでどうにかしましょう(^^
-    // TODO jflute ↑enumを使用してどうにかしたいと思っています!🤔ちょっと作業に時間がかかりそうなので再来週までの課題とさせてください🙇 by takahara
+    //
+    // TODO jflute ↑enumを使用して対処するようにしました！ by takahara
     // #1on1: enumをしっかり使いこなすことで世界がガラリと変わりそう (2026/12/11)
-    public TicketBuyResult buyPassport(int handedMoney, int originalEntranceCount, String ticketTime) {
-        assertTicketTimeAndOriginalEntranceCountCorrect(originalEntranceCount, ticketTime);
-        assertQuantityEnough(originalEntranceCount, ticketTime);
-        assertHandedMoneyEnough(handedMoney, originalEntranceCount, ticketTime);
+    public TicketBuyResult buyPassport(int handedMoney, TicketType ticketType) {
+        assertQuantityEnough(ticketType);
+        assertHandedMoneyEnough(handedMoney, ticketType);
 
-        int price = calculatePrice(originalEntranceCount, ticketTime);
-        subtractQuantity(originalEntranceCount, ticketTime);
+        int price = ticketType.getPrice();
+        subtractQuantity(ticketType);
         addSalesProceeds(price);
 
         int change = handedMoney - price;
-        Ticket ticket;
-        if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
-            ticket = new Ticket(price, originalEntranceCount, ticketTime, NIGHT_ONLY_START_TIME, NIGHT_ONLY_END_TIME);
-        } else {
-            ticket = new Ticket(price, originalEntranceCount, ticketTime, null, null);
-        }
+        Ticket ticket  = new Ticket(ticketType);
         return new TicketBuyResult(change, ticket);
     }
 
     /**
-     * 利用可能な時間帯と入場回数が、販売可能な組み合わせであることを確認する。
-     * @param ticketTime 利用可能な時間帯（allDay または nightOnly）
-     * @param originalEntranceCount チケットの初期入場回数
-     * @throws TicketTimeAndOriginalEntranceCountIncorrectException 利用可能な時間帯と入場回数の組み合わせが不正な場合
-     */
-    private void assertTicketTimeAndOriginalEntranceCountCorrect(int originalEntranceCount, String ticketTime) {
-        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
-            if (originalEntranceCount == 1) {
-                return;
-            } else if (originalEntranceCount == 2) {
-                return;
-            } else if (originalEntranceCount == 4) {
-                return;
-            }
-        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
-            if (originalEntranceCount == 2) {
-                return;
-            }
-        }
-        throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
-    }
-
-    /**
      * チケットの数量が十分かどうかを確かめるメソッド。
+     * @param ticketType チケット種別
      */
-    private void assertQuantityEnough(int originalEntranceCount, String ticketTime) {
-        int quantity;
+    private void assertQuantityEnough(TicketType ticketType) {
+        int quantity = 0;
+        int originalEntranceCount = ticketType.getOriginalEntranceCount();
+        String ticketTime = ticketType.getTicketTime();
+
         if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
             if (originalEntranceCount == 1) {
                 quantity = oneDayQuantity;
@@ -138,17 +109,11 @@ public class TicketBooth {
                 quantity = twoDayQuantity;
             } else if (originalEntranceCount == 4) {
                 quantity = fourDayQuantity;
-            } else {
-                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
         } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             if (originalEntranceCount == 2) {
                 quantity = nightOnlyTwoDayQuantity;
-            } else {
-                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
-        } else {
-            throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
         }
         if (quantity <= 0) {
             throw new TicketSoldOutException("Sold out");
@@ -158,61 +123,21 @@ public class TicketBooth {
     /**
      * 渡されたお金が、入場回数・チケットタイプに照らして十分あるかを確認するメソッド
      * @param handedMoney The money (amount) handed over from park guest. (NotNull, NotMinus)
-     * @param originalEntranceCount 何日利用できるチケットか
-     * @param ticketTime 一日中使用できる場合はallDay、夜のみ使用できる場合はnightOnly
+     * @param ticketType チケット種別
      */
-    private void assertHandedMoneyEnough(int handedMoney, int originalEntranceCount, String ticketTime) {
-        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
-            if (originalEntranceCount == 1 && handedMoney < ONE_DAY_PRICE) {
-                throw new TicketShortMoneyException("Short Money");
-            } else if (originalEntranceCount == 2 && handedMoney < TWO_DAY_PRICE) {
-                throw new TicketShortMoneyException("Short Money");
-            } else if (originalEntranceCount == 4 && handedMoney < FOUR_DAY_PRICE) {
-                throw new TicketShortMoneyException("Short Money");
-            }
-        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
-            if (originalEntranceCount == 2 && handedMoney < NIGHT_ONLY_TWO_DAY_PRICE) {
-                throw new TicketShortMoneyException("Short Money");
-            }
+    private void assertHandedMoneyEnough(int handedMoney, TicketType ticketType) {
+        if (handedMoney < ticketType.getPrice()){
+            throw new TicketShortMoneyException("お金が足りません😭");
         }
-    }
-
-    /**
-     * "入場回数"と"一日/夜のみ"の情報からpriceを導出するメソッド
-     * @param originalEntranceCount 入場回数
-     * @param ticketTime "一日/夜のみ"の情報
-     * @return チケットの値段
-     */
-    private int calculatePrice(int originalEntranceCount, String ticketTime) {
-        int price;
-        if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
-            if (originalEntranceCount == 1) {
-                price = ONE_DAY_PRICE;
-            } else if (originalEntranceCount == 2) {
-                price = TWO_DAY_PRICE;
-            } else if (originalEntranceCount == 4) {
-                price = FOUR_DAY_PRICE;
-            } else {
-                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
-            }
-        } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
-            if (originalEntranceCount == 2) {
-                price = NIGHT_ONLY_TWO_DAY_PRICE;
-            } else {
-                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
-            }
-        } else {
-            throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
-        }
-        return price;
     }
 
     /**
      * 特定のチケットの数を1つ減らすメソッド
-     * @param originalEntranceCount 入場回数
-     * @param ticketTime "一日/夜のみ"の情報
+     * @param ticketType チケット種別
      */
-    private void subtractQuantity(int originalEntranceCount, String ticketTime) {
+    private void subtractQuantity(TicketType ticketType) {
+        int originalEntranceCount = ticketType.getOriginalEntranceCount();
+        String ticketTime = ticketType.getTicketTime();
         if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
             if (originalEntranceCount == 1) {
                 oneDayQuantity--;
@@ -220,17 +145,11 @@ public class TicketBooth {
                 twoDayQuantity--;
             } else if (originalEntranceCount == 4) {
                 fourDayQuantity--;
-            } else {
-                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
         } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING)) {
             if (originalEntranceCount == 2) {
                 nightOnlyTwoDayQuantity--;
-            } else {
-                throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
             }
-        } else {
-            throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
         }
     }
 
@@ -278,11 +197,12 @@ public class TicketBooth {
     //                                                                            ========
     /**
      * 特定のチケットの数を返すメソッド
-     * @param originalEntranceCount 入場回数
-     * @param ticketTime "一日/夜のみ"の情報
+     * @param ticketType チケット種別
      * @return チケットの数
      */
-    public int getQuantity(int originalEntranceCount, String ticketTime) {
+    public int getQuantity(TicketType ticketType) {
+        int originalEntranceCount = ticketType.getOriginalEntranceCount();
+        String ticketTime = ticketType.getTicketTime();
         if (ticketTime.equals(TICKET_TIME_ALL_DAY_STRING)) {
             if (originalEntranceCount == 1) {
                 return oneDayQuantity;
@@ -296,8 +216,7 @@ public class TicketBooth {
         } else if (ticketTime.equals(TICKET_TIME_NIGHT_ONLY_STRING) && originalEntranceCount == 2) {
             return nightOnlyTwoDayQuantity;
         }
-
-        throw new TicketTimeAndOriginalEntranceCountIncorrectException("TicketTimeとOriginalEntranceCountの組み合わせがおかしいです");
+        throw new TicketTimeAndOriginalEntranceCountIncorrectException("チケットの量を取得できませんでした");
     }
 
     /**

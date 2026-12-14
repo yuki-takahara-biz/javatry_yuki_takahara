@@ -26,11 +26,7 @@ public class Ticket {
     // ===================================================================================
     //                                                                           Attribute
     //                                                                           =========
-    private final int displayPrice; // written on ticket, park guest can watch this
-    private final int originalEntranceCount; // 初めの入場回数を保存する
-    private final String ticketTime; // 一日中利用可能な場合は`allDay`が入り、夜のみの場合は`nightOnly`が入るような変数を用意しました
-    private final LocalTime availableStartTime; // 入場開始時刻
-    private final LocalTime availableEndTime; // 入場終了時刻
+    private final TicketType ticketType; // チケットの種別
 
     private boolean isTicketUsedUp; // true means this ticket is unavailable
     private int remainingEntranceCount; //残りの入場回数を減らしていく
@@ -38,18 +34,9 @@ public class Ticket {
     // ===================================================================================
     //                                                                         Constructor
     //                                                                         ===========
-    public Ticket(int displayPrice, int originalEntranceCount, String ticketTime, LocalTime availableStartTime,
-            LocalTime availableEndTime) {
-
-        this.displayPrice = displayPrice;
-
-        this.originalEntranceCount = originalEntranceCount;
-        this.remainingEntranceCount = originalEntranceCount;
-
-        this.ticketTime = ticketTime;
-
-        this.availableStartTime = availableStartTime;
-        this.availableEndTime = availableEndTime;
+    public Ticket(TicketType ticketType) {
+        this.ticketType = ticketType;
+        this.remainingEntranceCount = ticketType.getOriginalEntranceCount();
     }
 
     // ===================================================================================
@@ -73,7 +60,9 @@ public class Ticket {
      * 入場可能な時間帯が決まっているチケット(e.g. nightOnly)は、その時間帯でないと入場できない。
      */
     public void doInPark() {
-        if (availableStartTime != null && availableEndTime != null) { // 時間制限のあるチケットだけ判定する
+        LocalTime availableStartTime = ticketType.getAvailableStartTime();
+        LocalTime availableEndTime = ticketType.getAvailableEndTime();
+        if (ticketType.hasTimeRestriction()) { // 時間制限のあるチケットだけ判定する
             LocalTime currentTime = LocalTime.now();
             boolean isAvailableTime = !currentTime.isBefore(availableStartTime) && currentTime.isBefore(availableEndTime);
             if (!isAvailableTime) {
@@ -90,51 +79,20 @@ public class Ticket {
         }
     }
 
-    /**
-     * チケットの種類を文字列にして返すメソッド。(e.g. 2-day passport for nightOnly)
-     * @return チケットの種類の文字列
-     */
-    public String showTicket() {
-        return originalEntranceCount + "-day passport " + ticketTime;
-    }
-
     // ===================================================================================
     //                                                                            Accessor
-    //                                                                        ========
+    //                                                                            ========
     /**
-     * @return チケットの値段
+     * @return チケット種別
      */
-    public int getDisplayPrice() {
-        return displayPrice;
-    }
-
-    /**
-     * @return デフォルトの入場回数
-     */
-    public int getOriginalEntranceCount() {
-        return originalEntranceCount;
-    }
-
-    /**
-     * @return 一日中利用可能な場合はallDayが入り、夜のみの場合はnightOnlyが入る
-     */
-    public String getTicketTime() {
-        return ticketTime;
+    public TicketType getTicketType() {
+        return this.ticketType;
     }
 
     /**
      * @return チケットを使い切ったかどうか
      */
     public boolean isTicketUsedUp() {
-        return isTicketUsedUp;
-    }
-
-    /**
-     * チケットを使い切ったかを確認するメソッド。
-     * @deprecated isTicketUsedUp を使用してください。
-     * @return isTicketUsedUp チケットを使い切ったかどうか
-     */
-    public boolean isAlreadyIn() {
         return isTicketUsedUp;
     }
 }
